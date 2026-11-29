@@ -381,7 +381,6 @@
     } catch (_) {}
   };
 
-  // A Proxy over a native keeps name, length and the absence of .prototype; NATIVE lets toString be masked.
   const NATIVE = new WeakMap();
   const asNative = (native, apply) => {
     try {
@@ -410,8 +409,6 @@
     };
     return (t) => (typeof t !== "string" || !pre.test(t) ? t : jsonl ? t.split("\n").map(one).join("\n") : one(t));
   };
-  // Responses are rewritten as text and gated on the URL the network served (Response.url, the URL given
-  // to open()), never on a Request the page hands over, so canaries and spoofed-URL honeypots pass through.
   function hookResponses(win, gate, rewrite) {
     const hit = (u) => gate.test(absUrl(u));
     const reissue = async (res) => {
@@ -436,9 +433,6 @@
         }),
       );
     } catch (_) {}
-    // XHR bodies are edited on every read, not once at the end: Facebook consumes its JSON-lines stream from
-    // readyState 3. The getters live on a subclass, because Facebook restores the base prototype's native
-    // accessors from a clean frame after the page loads; the subclass is registered as the native for toString.
     try {
       const Native = win.XMLHttpRequest,
         seen = new WeakMap();
@@ -481,9 +475,6 @@
       FP.toString = asNative(FP.toString, (t, self, args) => Reflect.apply(t, NATIVE.get(self) || self, args));
     } catch (_) {}
   };
-  // Pages fetch untouched natives from a same-origin frame (Facebook inserts an about:blank#g frame through a
-  // randomly chosen DOM method). Every path to that frame's globals goes through the contentWindow or
-  // contentDocument getter, so the parent's patched natives are copied into any accessible frame on access.
   function guardFrames(win, copyInto) {
     const fix = (cw) => {
       try {
@@ -1653,8 +1644,6 @@
       "aicontent aigenerated generatedbyai imaginedwithai madewithai createdwithai aiinfo aigeneratedcontent metaai askmetaai trymetaai aistudio poweredbyai chatwithai aiimage contenidodeia contenidogeneradoconia contenuia genereparlia kiinhalt mitkigeneriert aiコンテンツ ai콘텐츠 محتوىالذكاءالاصطناعي محتوىمولدبالذكاءالاصطناعي"
         .split(" ")
         .map(norm);
-    // Labels are acted on everywhere. Recommendation markers only on feed routes: the Friends page, search and
-    // Marketplace are made of "People you may know", Follow and Add friend, and are the content there.
     const LABELS_HERE = [...(f.hideAIContent ? AI_MARKS : []), ...(f.hideSponsored ? SPON : []), ...f.extraJunkPhrases.map(norm)];
     const RECS = [
       ...(f.hideSuggested
@@ -1673,11 +1662,6 @@
     const hit = (t) => marked(norm(t));
 
     if (f.blockAdData) {
-      // Translated from uBlock Origin's maintained Facebook filters: drop `node` from feed edges whose category is
-      // SPONSORED, and drop any `node` or `nodes[]` entry carrying a SponsoredData child. The child's key is not
-      // relied on: measured live, the story node carries it as `th_dat_spo`, not `sponsored_data`. JSON.parse is
-      // left alone: Facebook parses a canary of this exact shape through it, and falls back to its own JSON5
-      // parser when the canary comes back edited, so a parse hook is both reported and bypassed.
       const sponsoredNode = (n) => !!n && typeof n === "object" && Object.values(n).some((v) => v && typeof v === "object" && v.__typename === "SponsoredData");
       const edit = (root) => {
         let changed = false;
@@ -1899,8 +1883,6 @@
       Object.assign(st, { v: "junk", hidden: true });
     };
 
-    // The desktop label is drawn as an SVG with no text; its ad-info link is the one query-only href carrying
-    // __cft__ without __tn__ (measured live, 48×16, empty text). Organic timestamp links carry __tn__.
     const adInfoLink = (a) => {
       const hr = a.getAttribute("href") || "";
       return hr.startsWith("?") && hr.includes("__cft__") && !hr.includes("__tn__");
@@ -1940,7 +1922,6 @@
       const vh = innerHeight,
         lim = Math.min(560, innerWidth * 0.55);
       const fits = (rr) => rr.width >= 120 && rr.width <= lim && rr.height >= 80 && rr.height <= 620 && rr.bottom >= -500 && rr.top <= vh + 500;
-      // Marketplace and other grids end a sponsored tile with a bare "Ad"; the tile is its first card-sized ancestor.
       if (f.hideSponsored)
         for (const e of scope.querySelectorAll("span,div")) {
           if (e.children.length || !AD_WORDS.has(norm(e.textContent || "")) || !e.getBoundingClientRect().height) continue;
@@ -2301,8 +2282,6 @@
     const y = C.youtube;
 
     if (y.blockAdData) {
-      // No JSON.parse hook here: YouTube runs a canary through JSON.parse that must stay intact. See README 8.22.0.
-      // A pre-roll placement must survive: the player reports a response that lost its KIND_START slot.
       const isStart = (p) => p?.adPlacementRenderer?.config?.adPlacementConfig?.kind === "AD_PLACEMENT_KIND_START";
       const scrub = (o, d) => {
         if (!o || typeof o !== "object" || d > 8) return o;
@@ -2358,8 +2337,6 @@
       });
     }
 
-    // #masthead-ad and #player-ads are scoped to the app root: YouTube appends bare decoys with those ids to <body>
-    // and scores them computing to display:none as detected.
     const SEL = {
       ban: "ytd-app #masthead-ad,ytm-app #masthead-ad,ytd-app #player-ads,ytm-app #player-ads,ytmusic-app #player-ads,ytd-banner-promo-renderer,ytd-statement-banner-renderer,ytd-companion-slot-renderer,ytd-action-companion-ad-renderer,ytm-companion-slot,ytm-companion-ad-renderer,.ytp-ad-overlay-slot,.ytp-ad-overlay-container,.ytp-ad-image-overlay",
       feed: "ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-display-ad-renderer,ytd-promoted-video-renderer,ytd-promoted-sparkles-web-renderer,ytd-search-pyv-renderer,ytm-companion-slot,ytm-companion-ad-renderer,ytm-promoted-video-renderer,ytm-search-pyv-renderer,ytm-promoted-sparkles-web-renderer,ad-slot-renderer,ad-disclosure-banner-view-model",
@@ -2391,7 +2368,6 @@
         "ytd-mini-guide-entry-renderer:has(a[href^='/shorts'])",
         "ytm-pivot-bar-item-renderer:has(a[href^='/shorts'])",
       );
-    // The enforcement node is kept at display:block: YouTube scores it missing or display:none as detected.
     if (y.dismissAntiAdblock)
       rules.push(
         "ytd-enforcement-message-view-model{display:block!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;position:fixed!important;left:-99999px!important;top:-99999px!important;width:1px!important;height:1px!important;overflow:hidden!important}",
@@ -2464,8 +2440,6 @@
         const adActive = adPresenting(pl) || (hasC(pl, AD_CLS) && (!!q(SEL.skip) || !!q(SEL.adui)));
         if (adActive) {
           adTicks++;
-          // The skip button is never clicked and seeking is off by default: YouTube scores an untrusted click
-          // as detected and refuses it, and reports any seek inside an ad.
           if (v) {
             if (y.muteAds && !v.muted) {
               v.muted = true;
